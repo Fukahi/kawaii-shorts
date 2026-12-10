@@ -5,10 +5,12 @@ Bug reports and suggestions are welcome, in Japanese or English.
 
 ## 報告する前に / Before you post
 
-- API キー・トークン、個人の声の録音、ほかの人の絵は貼らないでください。
-- ログやスクリーンショットに、フォルダの場所（ユーザー名）やメールアドレスが写っていたら、消してから貼ってください。
-- 声のモデルの使い方（規約）についての質問は、[モデルカード](https://huggingface.co/litagin/sbv2_koharune_ami)と[あみたろの声素材工房の規約](https://amitaro.net/voice/voice_rule/)を見てください。このリポジトリでは答えられません。
-- セキュリティの問題は、公開の Issue ではなく [SECURITY.md](./SECURITY.md) の方法で知らせてください。
+Issue やコメントを書く前に、次のことを確かめてください。
+
+- API キー・トークン、個人の声の録音、ほかの人の絵は貼らないでください。Issue とコメントは、だれでも読めます。
+- ログやスクリーンショットに、フォルダの場所（パスの中のユーザー名）やメールアドレスが写っていたら、消してから貼ってください。
+- 声のモデルの使い方（規約）についての質問には、このリポジトリでは答えられません。[モデルカード](https://huggingface.co/litagin/sbv2_koharune_ami)と[あみたろの声素材工房の規約](https://amitaro.net/voice/voice_rule/)を見てください。
+- セキュリティの問題は、公開の Issue には書かず、[SECURITY.md](./SECURITY.md) にある方法で知らせてください。
 
 - Do not paste API keys, tokens, personal voice recordings or other people's artwork.
 - Remove user names in paths and email addresses from logs and screenshots before posting.
@@ -17,11 +19,11 @@ Bug reports and suggestions are welcome, in Japanese or English.
 
 ## プルリクエスト / Pull requests
 
-- 1 つの PR では 1 つのことだけ直してください。大きな変更は、先に Issue で相談してもらえると助かります。
+- 1 つのプルリクエスト（PR）では、1 つのことだけを直してください。大きな変更は、先に Issue で相談してもらえると助かります。
 - コードと文書は [MIT](./LICENSE) です。PR を送ると、その変更も MIT で公開することに同意したことになります。
-- キャラクター素材（`assets/character/`）とデモ画像（`docs/media/`）は [CC BY-NC-ND 4.0](./ASSETS_LICENSE.md) なので、描き直しや差し替えの PR は受け付けられません。自分のキャラは、自分のリポジトリで使ってください（[README](./README.md#自分のキャラで作る)）。
-- 声の wav、動画、モデル、フォント、`work/`・`out/` はコミットしないでください（`.gitignore` で外してあります）。
-- コミットのメールアドレスは、GitHub の noreply アドレス（`ID+ユーザー名@users.noreply.github.com`）をおすすめします。ふだんのアドレスが公開されずにすみます。
+- キャラクター素材（`assets/character/`）とデモ画像（`docs/media/`）は [CC BY-NC-ND 4.0](./ASSETS_LICENSE.md) で、改変が認められていません。そのため、絵を描き直したり差し替えたりする PR は受け付けられません。自分のキャラクターは、自分のリポジトリで使ってください（[README の「自分のキャラで作る」](./README.md#自分のキャラで作る)）。
+- 声の wav、動画、モデル、フォント、`work/`・`out/` はコミットしないでください。どれも `.gitignore` で外してあります。
+- コミットに使うメールアドレスは、GitHub の noreply アドレス（`ID+ユーザー名@users.noreply.github.com`）をおすすめします。コミットに入れたメールアドレスはだれでも見られますが、noreply アドレスにしておけば、ふだんのアドレスが公開されずにすみます。
 
 - Keep one change per pull request. For larger changes, please open an issue first.
 - Code and documents are under the [MIT License](./LICENSE). By sending a pull request you agree to publish your change under MIT.
@@ -31,7 +33,8 @@ Bug reports and suggestions are welcome, in Japanese or English.
 
 ## 動かして確かめる / Checking your change
 
-声のモデルなしで試せる、いちばん短い確かめ方です（8 秒のループ動画）。
+声のモデルがなくても試せる、いちばん短い確かめ方です。8 秒のループ動画を 1 本書き出します。
+`.venv` は、README の「はじめかた」のとおりに作っておいてください。
 The shortest check, without the voice model (an 8-second loop):
 
 ```bash
