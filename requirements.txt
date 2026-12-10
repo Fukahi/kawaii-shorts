@@ -1,0 +1,9 @@
+# 描画・動き・音の環境(Python 3.11〜3.13。確認は 3.13)
+# 確認したバージョンに固定している(numba・OpenCV の版が変わると、画素値がわずかに変わることがある)
+numpy==2.5.5
+numba==0.68.1
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+psd-tools==1.27.0
+scipy==1.18.1
+soundfile==0.14.0

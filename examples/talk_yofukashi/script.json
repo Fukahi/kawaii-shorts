@@ -1,0 +1,154 @@
+{
+ "title": "♡ よふかし雑談 ♡",
+ "end_title": "またね♡",
+ "lines": [
+  {
+   "text": "あ、来てくれたんだ。……こんばんは。",
+   "yomi": "あ、きてくれたんだ。こんばんは。",
+   "expr": "soft",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.1,
+    "length": 1.05
+   },
+   "fx": "bow"
+  },
+  {
+   "text": "今日ね、ちょっと寒かったから、ニット着てみたの。",
+   "yomi": "きょうね、ちょっとさむかったから、ニットきてみたの。",
+   "expr": "talk",
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.15,
+    "length": 1.0
+   },
+   "fx": "show_outfit"
+  },
+  {
+   "text": "……どうかな？　似合ってる？",
+   "yomi": "どうかな？　にあってる？",
+   "expr": "allure",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.15,
+    "length": 1.05
+   },
+   "fx": "peek_wait",
+   "pause": 1.25
+  },
+  {
+   "text": "ふふっ、ありがと。きみは正直でよろしい。",
+   "yomi": "ふふっ、ありがと。きみは、しょうじきでよろしい。",
+   "expr": "happy",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.2,
+    "length": 1.0
+   },
+   "fx": "giggle_hearts"
+  },
+  {
+   "text": "ねえ、きみは今日、どんな一日だった？",
+   "yomi": "ねえ、きみはきょう、どんないちにちだった？",
+   "expr": "curious",
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.2,
+    "length": 1.0
+   },
+   "fx": "ask_chin_up",
+   "pause": 1.25
+  },
+  {
+   "text": "わたしはね、一日じゅうゲームしてたんだ。",
+   "yomi": "わたしはね、いちにちじゅう、ゲームしてたんだ。",
+   "expr": "talk",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.15,
+    "length": 1.0
+   },
+   "fx": "recall"
+  },
+  {
+   "text": "気づいたら外が真っ暗で、ちょっとびっくりしちゃった。",
+   "yomi": "きづいたら、そとがまっくらで、ちょっとびっくりしちゃった。",
+   "expr": "surprised",
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.2,
+    "length": 1.0
+   },
+   "fx": "surprise",
+   "pause": 0.75
+  },
+  {
+   "text": "……あ、いま笑ったでしょ。",
+   "yomi": "あ、いま、わらったでしょ。",
+   "expr": "pout",
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.2,
+    "length": 1.05
+   },
+   "fx": "pout_turn"
+  },
+  {
+   "text": "もう。ちゃんと聞いてよね。",
+   "yomi": "もう。ちゃんときいてよね。",
+   "expr": "pout",
+   "voice": {
+    "style": "ノーマル",
+    "intonation": 1.15,
+    "length": 1.05
+   },
+   "fx": "mou_shrug",
+   "pause": 0.85
+  },
+  {
+   "text": "……でもね。こうやって話せる時間、けっこう好きなんだ。",
+   "yomi": "でもね。こうやって、はなせるじかん、けっこうすきなんだ。",
+   "expr": "shy",
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.1,
+    "length": 1.06
+   },
+   "fx": "shy_return"
+  },
+  {
+   "text": "眠くなるまで、もう少しだけ付き合ってくれる？",
+   "yomi": "ねむくなるまで、もうすこしだけ、つきあって、くれる？",
+   "expr": "allure",
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.15,
+    "length": 1.08
+   },
+   "fx": "lean_in",
+   "pause": 1.35
+  },
+  {
+   "text": "……やった。じゃあ、もうちょっとだけね。",
+   "yomi": "やった。じゃあ、もうちょっとだけね。",
+   "expr": "happy",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.2,
+    "length": 1.0
+   },
+   "fx": "yatta_wink"
+  },
+  {
+   "text": "おやすみの前に、また会いに来てね。",
+   "yomi": "おやすみのまえに、また、あいにきてね。",
+   "expr": "soft",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.1,
+    "length": 1.05
+   },
+   "fx": "outro"
+  }
+ ]
+}

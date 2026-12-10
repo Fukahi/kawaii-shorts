@@ -1,0 +1,8 @@
+Image 1 is the upper body of an original anime character (an adult woman in her twenties) from a Live2D model. Image 2 is an outfit reference from her own costume sheet.
+
+Redraw image 1 with exactly the same framing, canvas size, camera, pose and art style, changing ONLY her outfit:
+- Replace the navy hoodie with an off-shoulder ribbed knit sweater in dark navy-charcoal, like image 2: wide neckline sitting just below the shoulders, long sleeves, soft fabric that follows her body line.
+- Bare shoulders and collarbones are visible, with thin dark camisole straps on the shoulders, like image 2.
+- Give her a slightly more mature, feminine adult figure with a moderate bust shape under the knit (soft folds and shading on the sweater). Tasteful, all-ages, nothing revealing beyond the off-shoulder neckline.
+
+Keep the head, face, glasses, earrings and hair EXACTLY as in image 1: same position, size, shape and colors, pixel-aligned. The arms hang down at her sides as before. Plain white background. Clean anime illustration with the same line weight and soft cel shading as image 1.

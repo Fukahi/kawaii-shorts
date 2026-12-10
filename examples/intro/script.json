@@ -1,0 +1,14 @@
+{
+  "lines": [
+    {"text": "……あ、気づいた？", "yomi": "あ、きづいた？", "expr": "surprised",
+     "voice": {"style": "Neutral", "pitch": 1.0, "intonation": 1.15, "length": 1.05}},
+    {"text": "えへへ、はじめまして！", "yomi": "えへへ、はじめまして！", "expr": "happy",
+     "voice": {"style": "るんるん", "pitch": 1.0, "intonation": 1.2, "length": 1.0}},
+    {"text": "きみに会えるの、ずっと楽しみにしてたんだ。", "expr": "talk",
+     "voice": {"style": "るんるん", "pitch": 1.0, "intonation": 1.1, "length": 1.0}},
+    {"text": "……ちょっと、照れるけど。", "yomi": "ちょっと、てれるけど。", "expr": "shy",
+     "voice": {"style": "ささやきB（有声）", "pitch": 1.0, "intonation": 1.0, "length": 1.1}},
+    {"text": "これから、よろしくね！", "expr": "happy",
+     "voice": {"style": "るんるん", "pitch": 1.0, "intonation": 1.25, "length": 1.0}}
+  ]
+}

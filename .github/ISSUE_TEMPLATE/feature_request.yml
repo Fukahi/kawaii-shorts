@@ -1,0 +1,15 @@
+name: 機能の提案 / Feature request
+description: 新しい演出・表情・機能のアイデア / Ideas for new effects, expressions or features
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: ほしいもの / What you would like
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 使いたい場面 / Use case
+      description: どんな動画で、どう使いたいか / What kind of video and how you would use it

@@ -1,0 +1,6 @@
+Image 1 is the upper body of an anime character for a Live2D model. Make the BODY PART layer from it.
+
+Output exactly the same framing, canvas, scale and position as image 1, pixel-aligned, same art style and line weight.
+Keep ONLY the body: the neck, bare shoulders, collarbones, camisole straps, the off-shoulder knit sweater and the sleeves/arms, exactly as drawn in image 1.
+REMOVE the head, face, chin, hair, glasses and earrings completely. Where the hair or head covered the neck and shoulders, draw the hidden skin, straps and sweater naturally so the body is complete, as a Live2D artist would paint the parts hidden behind the hair. The neck continues straight up and simply ends under where the chin was.
+Fill EVERYTHING else (background and the empty head area) with one perfectly flat pure green #00FF00, no gradients, no shadows, no outline glow. Do not use any green in the body itself.

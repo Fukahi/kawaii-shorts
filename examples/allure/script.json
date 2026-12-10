@@ -1,0 +1,15 @@
+{
+ "lines": [
+  {
+   "text": "ふふっ……見とれてた？",
+   "yomi": "ふふっ、みとれてた？",
+   "expr": "talk",
+   "voice": {
+    "style": "Neutral",
+    "pitch": 1.0,
+    "intonation": 1.2,
+    "length": 1.05
+   }
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+Use the reference image as the exact canvas: keep the same framing, size and positions as the reference image.
+Draw ONLY the part described below for BOTH eyes, in the same anime style, line weight and colors as the reference.
+Everything else must be a perfectly flat pure green background (#00FF00): no skin, no face outline, no ears, no blush, no shadows, no gradients and no outlines on the background. Do not use any green in the part itself. Crisp edges, no blur.
+Part to draw:
+Only the upper eyelid lash line and the upper eyelashes of each eye: the thick dark navy lash line along the top of the eye with its small lash flicks at the outer corner, complete and unbroken from the inner corner to the outer corner. Nothing else.

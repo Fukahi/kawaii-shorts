@@ -1,0 +1,44 @@
+name: 不具合の報告 / Bug report
+description: 動かない・おかしい動きをする / Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        API キー・トークン、個人の声の録音、ほかの人の絵は貼らないでください。ログにフォルダの場所(ユーザー名)が入っていたら、消してから貼ってください。
+        Please do not paste API keys, tokens, personal voice recordings or other people's artwork. Remove your user name from paths in logs.
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きたこと / What happened
+      description: 何をしたら、どうなったか / What you did and what you saw
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: 動かしたコマンド / Command
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: エラーの表示 / Error output
+      description: 最後の 30 行ほど / The last ~30 lines
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: 環境 / Environment
+      description: OS、CPU のコア数、Python の版、FFmpeg の版 / OS, CPU cores, Python and FFmpeg versions
+      placeholder: Ubuntu 24.04, 4 cores, Python 3.13 / 3.11, FFmpeg 6.1
+    validations:
+      required: true
+  - type: dropdown
+    id: character
+    attributes:
+      label: キャラクター / Character
+      options:
+        - サンプルのキャラ / The sample character
+        - 自分のキャラ / My own character

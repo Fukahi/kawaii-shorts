@@ -1,0 +1,5 @@
+Use the reference image as the exact canvas: keep the same framing, size and positions as the reference image.
+Draw ONLY the part described below for BOTH eyes, in the same anime style, line weight and colors as the reference.
+Everything else must be a perfectly flat pure green background (#00FF00): no skin, no face outline, no ears, no blush, no shadows, no gradients and no outlines on the background. Do not use any green in the part itself. Crisp edges, no blur.
+Part to draw:
+The iris and pupil only. Draw each iris as one complete, unbroken tall ellipse, including the top part that is normally hidden under the upper eyelid and the full bottom edge, with the same colors and gradient (darker navy-purple at the top, lighter lavender toward the bottom, dark pupil, thin dark iris outline). Do NOT draw the white highlight dots or streaks: paint the iris colors where the highlights were. Do NOT draw eye whites, eyelashes or lash lines.

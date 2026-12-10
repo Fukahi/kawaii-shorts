@@ -1,0 +1,33 @@
+{
+ "scene": "allure",
+ "fps": 30,
+ "duration": 8.0,
+ "lines": [
+  {
+   "start": 3.3,
+   "sub": "ふふっ……見とれてた？",
+   "expr": "talk",
+   "mouth": "a"
+  }
+ ],
+ "events": [
+  {
+   "t": 1.8,
+   "kind": "hop",
+   "land": 0.32
+  },
+  {
+   "t": 2.5,
+   "kind": "winkheart"
+  },
+  {
+   "t": 5.0,
+   "kind": "hearts"
+  },
+  {
+   "t": 6.88,
+   "kind": "tap"
+  }
+ ],
+ "credit": "Voice: Style-Bert-VITS2 小春音アミ／あみたろの声素材工房 (https://amitaro.net/)"
+}

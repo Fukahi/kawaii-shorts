@@ -1,0 +1,5 @@
+Use the reference image as the exact canvas: keep the same framing, size and positions as the reference image.
+Draw ONLY the part described below for BOTH eyes, in the same anime style, line weight and colors as the reference.
+Everything else must be a perfectly flat pure green background (#00FF00): no skin, no face outline, no ears, no blush, no shadows, no gradients and no outlines on the background. Do not use any green in the part itself. Crisp edges, no blur.
+Part to draw:
+The whites of the eyes (sclera) only. Fill the entire eye opening of each eye (the almond shape between the upper lash line and the lower lash line) with the eye-white color, including the area that is hidden behind the iris, with the same soft lavender-gray shading under the upper lid. Extend the white a few pixels under where the lash lines are so there is no gap. Do NOT draw the iris, pupil, highlights, eyelashes or lash lines.

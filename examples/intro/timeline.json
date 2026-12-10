@@ -1,0 +1,63 @@
+{
+ "fps": 30,
+ "duration": 17.4,
+ "lines": [
+  {
+   "start": 1.35,
+   "sub": "……あ、気づいた？",
+   "expr": "surprised",
+   "mouth": "a"
+  },
+  {
+   "start": 3.3,
+   "sub": "えへへ、はじめまして！",
+   "expr": "happy",
+   "mouth": "open_smile"
+  },
+  {
+   "start": 5.55,
+   "sub": "きみに会えるの、\nずっと楽しみにしてたんだ。",
+   "expr": "talk",
+   "mouth": "a"
+  },
+  {
+   "start": 9.2,
+   "sub": "……ちょっと、照れるけど。",
+   "expr": "shy",
+   "mouth": "a"
+  },
+  {
+   "start": 11.75,
+   "sub": "これから、よろしくね！",
+   "expr": "happy",
+   "mouth": "open_smile"
+  }
+ ],
+ "events": [
+  {
+   "t": 1.0,
+   "kind": "notice"
+  },
+  {
+   "t": 3.25,
+   "kind": "notes"
+  },
+  {
+   "t": 9.15,
+   "kind": "shy"
+  },
+  {
+   "t": 11.7,
+   "kind": "hop"
+  },
+  {
+   "t": 12.4,
+   "kind": "hearts"
+  },
+  {
+   "t": 13.9,
+   "kind": "endcard"
+  }
+ ],
+ "credit": "Voice: Style-Bert-VITS2 小春音アミ／あみたろの声素材工房 (https://amitaro.net/)"
+}

@@ -1,0 +1,12 @@
+# 声の環境(Python 3.11)
+# torch は先に CPU 版を入れておくのがおすすめです(README の「セットアップ」参照):
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+# 先に入れていなければ PyPI 版(CUDA ライブラリ同梱で数 GB)が入ります。どちらでも動きます。
+torch==2.15.0
+style-bert-vits2==2.5.0
+numpy==1.26.4
+transformers==4.49.0
+huggingface_hub==0.36.2
+soundfile==0.14.0
+# 声の聞き直し(scripts/check_voice.py)
+faster-whisper==1.2.1

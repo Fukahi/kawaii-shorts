@@ -1,0 +1,7 @@
+{
+ "scene": "loop",
+ "fps": 30,
+ "duration": 8.0,
+ "lines": [],
+ "events": [{"t": 1.95, "kind": "flinch"}, {"t": 2.3, "kind": "doki"}]
+}

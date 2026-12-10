@@ -1,0 +1,154 @@
+{
+ "title": "♡ はやくなったよ ♡",
+ "end_title": "またすぐね♡",
+ "lines": [
+  {
+   "text": "あ、おかえり。……待ってたよ。",
+   "yomi": "あ、おかえり。まってたよ。",
+   "expr": "soft",
+   "fx": "bow",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.1,
+    "length": 1.05
+   }
+  },
+  {
+   "text": "ねえ聞いて。わたし、お出かけの準備が、すっごく速くなったの。",
+   "yomi": "ねえきいて。わたし、おでかけのじゅんびが、すっごくはやくなったの。",
+   "expr": "talk",
+   "fx": "show_outfit",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.15,
+    "length": 1.0
+   }
+  },
+  {
+   "text": "……ね、えらいでしょ？",
+   "yomi": "ね、えらいでしょ？",
+   "expr": "allure",
+   "fx": "peek_wait",
+   "pause": 1.25,
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.15,
+    "length": 1.05
+   }
+  },
+  {
+   "text": "ふふっ、もっとほめてくれていいよ。",
+   "yomi": "ふふっ、もっとほめてくれていいよ。",
+   "expr": "happy",
+   "fx": "giggle_hearts",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.2,
+    "length": 1.0
+   }
+  },
+  {
+   "text": "ねえ、前は、どのくらいかかってたと思う？",
+   "yomi": "ねえ、まえは、どのくらいかかってたとおもう？",
+   "expr": "curious",
+   "fx": "ask_chin_up",
+   "pause": 1.25,
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.2,
+    "length": 1.0
+   }
+  },
+  {
+   "text": "えっとね、十八分。いまは二分ちょっとなんだよ。",
+   "yomi": "えっとね、じゅうはっぷん。いまは、にふんちょっとなんだよ。",
+   "expr": "talk",
+   "fx": "recall",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.15,
+    "length": 1.0
+   }
+  },
+  {
+   "text": "七倍だよ、七倍。自分でもびっくりしちゃった。",
+   "yomi": "ななばいだよ、ななばい。じぶんでも、びっくりしちゃった。",
+   "expr": "surprised",
+   "fx": "surprise",
+   "pause": 0.75,
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.2,
+    "length": 1.0
+   }
+  },
+  {
+   "text": "……あ、いま、ほんとかなって思ったでしょ。",
+   "yomi": "あ、いま、ほんとかなって、おもったでしょ。",
+   "expr": "pout",
+   "fx": "pout_turn",
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.2,
+    "length": 1.05
+   }
+  },
+  {
+   "text": "もう。ちゃんと測ったんだからね。",
+   "yomi": "もう。ちゃんとはかったんだからね。",
+   "expr": "pout",
+   "fx": "mou_shrug",
+   "pause": 0.85,
+   "voice": {
+    "style": "ノーマル",
+    "intonation": 1.15,
+    "length": 1.05
+   }
+  },
+  {
+   "text": "……でもね。そのぶん、きみに早く会えるのは、うれしいな。",
+   "yomi": "でもね。そのぶん、きみに、はやくあえるのは、うれしいな。",
+   "expr": "shy",
+   "fx": "shy_return",
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.1,
+    "length": 1.06
+   }
+  },
+  {
+   "text": "だから、次はどんなお話が聞きたいか、教えてくれる？",
+   "yomi": "だから、つぎは、どんなおはなしがききたいか、おしえてくれる？",
+   "expr": "allure",
+   "fx": "lean_in",
+   "pause": 1.35,
+   "voice": {
+    "style": "Neutral",
+    "intonation": 1.15,
+    "length": 1.08
+   }
+  },
+  {
+   "text": "……やった。じゃあ、すぐ作ってくるね。",
+   "yomi": "やった。じゃあ、すぐ、つくってくるね。",
+   "expr": "happy",
+   "fx": "yatta_wink",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.2,
+    "length": 1.05
+   }
+  },
+  {
+   "text": "また、すぐ会いに来てね。",
+   "yomi": "また、すぐ、あいにきてね。",
+   "expr": "soft",
+   "fx": "outro",
+   "voice": {
+    "style": "るんるん",
+    "intonation": 1.1,
+    "length": 1.1
+   }
+  }
+ ]
+}

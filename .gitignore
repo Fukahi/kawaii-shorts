@@ -1,0 +1,48 @@
+# --- 鍵・秘密情報 / secrets
+secret/
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+.env*
+local.properties
+google-services.json
+
+# --- 音声・モデル(声のモデルはダウンロードして使う。個人の声は絶対にコミットしない)
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.flac
+*.webm
+*.gguf
+*.bin
+*.safetensors
+*.npy
+models/
+
+# --- 生成物 / outputs
+work/
+out/
+*.mp4
+*.mov
+layers_cache.npz
+fonts/
+build/
+dist/
+node_modules/
+
+# --- Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+*.egg-info/
+
+# --- OS・エディタ
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

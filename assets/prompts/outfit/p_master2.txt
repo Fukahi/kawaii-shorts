@@ -1,0 +1,5 @@
+Image 1 is an anime illustration of an adult woman (twenties) in an off-shoulder ribbed knit sweater, part of a Live2D model.
+
+Redraw image 1 with exactly the same framing, canvas, pose, art style and colors, changing ONLY one thing: make her bust a little fuller and larger than in image 1 (a modest increase, natural for her slim adult figure), with the knit sweater stretching softly over it, the ribs of the knit curving over the chest and soft shading underneath. Tasteful and all-ages; the neckline stays exactly the same.
+
+Keep the head, face, glasses, earrings, hair, neck, shoulders, straps, sleeves and arms EXACTLY as in image 1, pixel-aligned. Plain white background.
