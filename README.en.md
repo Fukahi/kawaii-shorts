@@ -42,6 +42,8 @@ The BGM and sound effects are synthesized from formulas by the scripts (no exter
 
 The renderer runs one process per core, each using about 550 MB of memory (change the number with `--jobs N`).
 
+It was also tried from scratch on another Linux machine, following this README, and rendered "hayaku natta yo" to the end: Ubuntu 24.04 with its own Python 3.12 for render / motion / audio, FFmpeg 8.1 and 7.8 GB RAM. The CPU showed 4 cores, but a quota limited it to about 1.5 cores. Python 3.11 for the voice was installed with uv, as described in "Getting started".
+
 ## Getting started
 
 Install FFmpeg first (`sudo apt install ffmpeg` on Ubuntu).
@@ -59,6 +61,11 @@ python3 -m venv .venv
 python3.11 -m venv .venv-voice
 .venv-voice/bin/pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 .venv-voice/bin/pip install -r requirements-voice.txt
+# No python3.11 (e.g. Ubuntu 24.04)? Replace the python3.11 line with these three
+# (uv installs Python 3.11 in your user folder; the system Python is not touched):
+#   .venv/bin/pip install uv
+#   .venv/bin/uv python install 3.11
+#   $(.venv/bin/uv python find 3.11) -m venv .venv-voice
 
 # Font (Zen Maru Gothic) and voice models (about 1.5 GB)
 .venv/bin/python scripts/get_fonts.py
@@ -72,6 +79,10 @@ scripts/make_talk.sh examples/talk_hayai/script.json work/hayai out/hayai.mp4
 The first voice run downloads the OpenJTalk dictionary (about 23 MB) used for readings, and the first re-listening downloads the Whisper small model (about 470 MB).
 On the 4-core development machine, the voice for 13 lines took about 50 s (including model loading), re-listening about 30 s, and the render about 2.5 to 3 min.
 The first render also spends 10–15 s compiling numba code (cached in `scripts/__pycache__`). A new `WORK_DIR` also takes a few seconds to read the PSD.
+
+The first run also includes the downloads. On the other machine above (about 1.5 usable cores), following this README from scratch took about 17 min to set up (about 11 min of it downloading the voice models) and about 14.5 min for the first video (voice about 3 min, re-listening about 4 min, render about 7 min).
+
+The voice model download can stop halfway on some networks. Run the same command again: on the other machine, the first try stopped halfway and the second one finished. Progress is shown only when a file finishes, so it may look stuck for a few minutes while the large BERT model (about 1.3 GB) downloads.
 
 ## Writing a script
 
@@ -191,7 +202,7 @@ Rendered segments are cached in `WORK_DIR/segs/`; next time only the segments th
 
 "Before the rebuild" is the version that drew the same look with numpy and OpenCV only (including the time to re-encode for distribution after drawing).
 
-Render time is roughly proportional to the number of frames and roughly inversely proportional to the number of cores. How it was made fast is in [docs/HOW_IT_WORKS.md](./docs/HOW_IT_WORKS.md) (Japanese).
+Render time is roughly proportional to the number of frames and roughly inversely proportional to the number of cores. On the machine with about 1.5 usable cores, the 53-second video took 425 s to render, about 2.5–2.8 times the 151–172 s above, close to the ratio of cores (4 ÷ 1.5 ≈ 2.7). How it was made fast is in [docs/HOW_IT_WORKS.md](./docs/HOW_IT_WORKS.md) (Japanese).
 
 ## Using your own character
 
