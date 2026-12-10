@@ -226,6 +226,10 @@ Key points of the voice model's terms (read the full [model card](https://huggin
 The sample character is an original character and an adult.
 Videos rendered with this character may be published non-commercially with attribution ([CC BY-NC-ND 4.0 plus an additional permission](./ASSETS_LICENSE.md); no commercial use and no distribution of redrawn artwork).
 
+## Contributing
+
+Bug reports and suggestions are welcome as issues, in Japanese or English. See [CONTRIBUTING.md](./CONTRIBUTING.md), and [SECURITY.md](./SECURITY.md) for security issues.
+
 ## License
 
 - Code, sample scripts and documents: [MIT](./LICENSE)
