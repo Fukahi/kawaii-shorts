@@ -22,7 +22,8 @@ SCRIPT=$1; WORK=$2; OUT=$3; shift 3
 mkdir -p "$WORK"
 
 n=$("$PY" -c 'import json,sys; print(len(json.load(open(sys.argv[1], encoding="utf-8"))["lines"]))' "$SCRIPT")
-have=$(ls "$WORK"/voice/line*.wav 2>/dev/null | wc -l)
+# 声がまだ 1 つもないとき ls は失敗する。pipefail で止まらないように || true を付ける
+have=$( { ls "$WORK"/voice/line*.wav 2>/dev/null || true; } | wc -l)
 if [ "$have" -ne "$n" ]; then
   echo "== 声 ($n 行)"
   "$VOICE_PY" "$ROOT/scripts/tts.py" "$SCRIPT" "$MODELS" "$WORK/voice"
