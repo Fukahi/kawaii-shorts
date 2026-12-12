@@ -17,6 +17,7 @@
 |---|---|---|
 | `title` | 最初に出るタイトル(上の丸いラベル) | `♡ おしゃべり ♡` |
 | `end_title` | 最後のエンドカードの文字 | `またね♡` |
+| `turn` | 顔と体の向きの大きさの倍率(`timeline.json` の `turn` になる) | `render.py` が決める(下の表) |
 | `lines[].text` | 字幕。1 行 15 字までが目安。読点で折り返す | (必須) |
 | `lines[].yomi` | 読み。声はこちらから作る | `text` |
 | `lines[].expr` | 表情の型(下の表) | (必須) |
@@ -88,6 +89,7 @@ fx は `scripts/talk_timeline.py` の `FX_NAMES` と、その下の `if fx == ..
 | `saccades` | `[[秒, x, y]]` | 視線の小さな跳び |
 | `nods` | `[[秒, angY, angX, angZ]]` | うなずき(1 回 0.38 秒) |
 | `pill` / `end_title` / `credit` | 文字 | タイトル・エンドカード・クレジット |
+| `turn` | 数 | 顔と体の向きの大きさの倍率。顔の左右・上下の向き(`keys`・うなずき・ゆらぎを足したあと)と体の向きに掛ける。なければ、分けたパーツ(v4 PSD)があるとき 1.5、ないとき(v2 など)1.0。2 まではくずれにくい。おしゃべりでは script.json の `turn` から作られる |
 
 `keys` のチャンネル: `angX` / `angY` / `angZ`(顔の左右・上下・傾き)、`bodyX` / `bodyY` / `bodyZ` / `bodyTwist`(体)、`gazeX` / `gazeY`(視線)、`eyeOpen`、`squint`、`winkL` / `winkR`、`browY`、`trouble`(困り眉)、`happy`、`mouthA`、`mouthIdle`、`blush`、`blushLines`(照れ線)、`shrug`(肩)、`zoom`。
 

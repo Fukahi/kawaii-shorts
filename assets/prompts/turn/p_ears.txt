@@ -1,0 +1,8 @@
+Reference image 1 is the finished character illustration. Reference image 2 is one layer cut out from it, shown on a flat pure green background.
+Use reference image 2 as the exact canvas: keep exactly the same framing, canvas size, position, scale, outline shapes, line weight, colors and shading. Do not move, resize, rotate or restyle anything.
+Anime illustration style with clean, crisp line art, matching reference image 1.
+Everything that is not the requested part must be a perfectly flat pure green background (#00FF00): no shadows, no gradients, no outlines, no texture on the background. Do not use any green in the part itself. Crisp edges, no blur, no glow.
+
+Task: draw ONLY the two EARS of the character, at exactly the same positions and sizes as the ears in reference image 2.
+Draw each ear complete, as if no hair were covering it: the whole outer rim, the inner folds and the earlobe, plus a short piece of the skin where the ear joins the side of the head. Same skin color, soft pink inner shading and thin dark outline as reference image 2.
+Do not draw any earrings, piercings or jewelry. Do not draw the face, hair, neck, glasses or anything else.

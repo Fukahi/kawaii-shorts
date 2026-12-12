@@ -41,7 +41,7 @@ The shortest check, without the voice model (an 8-second loop):
 .venv/bin/python scripts/get_fonts.py
 mkdir -p work/loop && cp examples/loop/timeline.json work/loop/
 .venv/bin/python scripts/loop_audio.py work/loop/audio
-.venv/bin/python scripts/render.py assets/character/live2d_parts_v2.psd work/loop fonts out/loop.mp4 \
+.venv/bin/python scripts/render.py assets/character/live2d_parts_v4.psd work/loop fonts out/loop.mp4 \
   --eyes assets/character/eye_parts
 ```
 

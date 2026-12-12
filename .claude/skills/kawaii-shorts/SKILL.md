@@ -1,6 +1,6 @@
 ---
 name: kawaii-shorts
-description: Kawaii Shorts で縦型ショート動画(1080x1920)を作る手順。台本(script.json)を書いて声・動き・音・書き出しまで通すとき、セリフ・表情・演出(expr / fx)・声の読み間違いを直すとき、書き出しの確認や速さで困ったとき、自分のキャラクターのパーツを画像生成して PSD にし、render.py の数値を合わせるときに使う。
+description: Kawaii Shorts で縦型ショート動画(1080x1920)を作る手順。台本(script.json)を書いて声・動き・音・書き出しまで通すとき、セリフ・表情・演出(expr / fx)・声の読み間違いを直すとき、書き出しの確認や速さで困ったとき、顔の向きの大きさや動き方を Live2D の言葉(描画順・ワープデフォーマ・クリッピングマスクなど)で頼まれたとき、自分のキャラクターのパーツを画像生成して PSD にし、render.py の数値を合わせるときに使う。
 ---
 
 # Kawaii Shorts
@@ -44,7 +44,7 @@ ffmpeg -version | head -1
    .venv-voice/bin/python scripts/tts.py my/script.json models work/my/voice 11,12   # line11 と line12(0 から数える)
    ```
    声は合成のたびに少し変わる。よい声が出たら `voice/` を残す。
-4. 見た目を確かめる: `.venv/bin/python scripts/render.py assets/character/live2d_parts_v2.psd work/my fonts out/stills --stills 3.0,12.5 --eyes ... --body ...` で静止画を出して見る(人に見せるときも静止画が早い)
+4. 見た目を確かめる: `.venv/bin/python scripts/render.py assets/character/live2d_parts_v4.psd work/my fonts out/stills --stills 3.0,12.5 --eyes ... --body ...` で静止画を出して見る(人に見せるときも静止画が早い)
 5. 本番: `scripts/make_talk.sh my/script.json work/my out/my.mp4`(4 コアで 50 秒ほどの動画が 2〜3 分)
 
 直したあとは、もう一度 `make_talk.sh` を動かせばよい。動き・音・書き出しは作り直されるが、書き出しは変わった区間(1 秒単位)だけ描き直す。
@@ -55,13 +55,15 @@ ffmpeg -version | head -1
 - 全部描き直したいときは `--no-cache`、またはキャッシュ `WORK_DIR/segs/` を消す
 - 初回だけ numba のコンパイルで 10〜15 秒余分にかかる
 - 自己紹介・ループのように時間割(`timeline.json`)を手で書くときは [references/script.md](references/script.md) の後半
+- 顔の向きが小さい・大きいときは、script.json(手で書いた時間割なら timeline.json)に `"turn": 2` のように書く。なしは 1.5。2 まではくずれにくい
+- 「描画順を入れ替えて」「クリッピングして」のように Live2D の言葉で頼まれたら、[references/live2d_terms.md](references/live2d_terms.md) で、このツールのどこに当たるかを見る
 
 ## 自分のキャラクターで作る
 
 `render.py` はサンプルのキャラの PSD に合わせて作ってある。いちばん手間が少ないのは、**サンプルと同じキャンバス(1752x2336)・同じ構図(正面のバストアップ、顔と体の位置をそろえる)で描く**こと。そうすれば数値の多くはそのまま使え、少しの調整で済む。
 
 1. パーツを描き分ける(画像生成): [references/parts.md](references/parts.md)
-2. `scripts/parts/build_psd.py` で、決まった名前と順番の PSD にまとめる
+2. `scripts/parts/build_psd.py` で、決まった名前と順番の PSD にまとめる。顔の向きを大きく変えたいときは、前髪・横髪・耳・首などを分けたパーツも足す(`scripts/parts/psd_v4.py`。なくても動く)
 3. 数値を合わせる: [references/character.md](references/character.md)。首・髪・耳・胸などの位置
 4. まず `--eyes` も `--body` もなしで、静止画(`--stills`)と `--preview` で確かめる。目のパーツ・体のパーツは、そのあとで足す
    ```bash

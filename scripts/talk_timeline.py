@@ -364,6 +364,8 @@ tl = dict(scene="talk", fps=30, duration=DUR,
           hops=sorted(HOPS), hop_land=0.22, blinks=BLINKS, saccades=SACC, nods=sorted(NODS),
           pill=SC.get("title", "♡ おしゃべり ♡"), end_title=SC.get("end_title", "またね♡"),
           credit="Voice: Style-Bert-VITS2 小春音アミ／あみたろの声素材工房 (https://amitaro.net/)")
+if "turn" in SC:                     # 顔と体の向きの大きさ(なければ render.py が決める)
+    tl["turn"] = float(SC["turn"])
 out_path.parent.mkdir(parents=True, exist_ok=True)
 out_path.write_text(json.dumps(tl, ensure_ascii=False, indent=1), encoding="utf-8")
 print("duration", DUR, "lines", len(starts), "blinks", len(BLINKS), "nods", len(NODS), "hops", len(HOPS))

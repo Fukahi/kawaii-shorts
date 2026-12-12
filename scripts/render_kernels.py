@@ -213,6 +213,39 @@ def _over_into(dst, oy, ox, src, alpha):
 
 
 @njit(cache=True, nogil=True)
+def _over_mask(dst, oy, ox, src, m):
+    """premultiplied src(4ch)を m(HxWx1 の不透明度)の形で切り抜いて dst[oy:, ox:] に重ねる(クリッピングマスク)"""
+    one = np.float32(1.0)
+    h, w = src.shape[0], src.shape[1]
+    nc = dst.shape[2]
+    for y in range(h):
+        for x in range(w):
+            k = m[y, x, 0]
+            if k == 0:
+                continue
+            if src[y, x, 3] == 0 and src[y, x, 0] == 0 and src[y, x, 1] == 0 and src[y, x, 2] == 0:
+                continue
+            ia = one - src[y, x, 3] * k
+            for c in range(nc):
+                dst[oy + y, ox + x, c] = dst[oy + y, ox + x, c] * ia + src[y, x, c] * k
+
+
+@njit(cache=True, nogil=True)
+def _shade_atop(nb, sb, m):
+    """首の肌(nb)に、あごの下の影(sb)を m の形の中だけ乗せる(source-atop: nb の不透明度は変えない)"""
+    one = np.float32(1.0)
+    h, w = nb.shape[0], nb.shape[1]
+    for y in range(h):
+        for x in range(w):
+            sa = sb[y, x, 3] * m[y, x, 0]
+            if sa == 0:
+                continue
+            k = m[y, x, 0] * nb[y, x, 3]
+            for c in range(4):
+                nb[y, x, c] = sb[y, x, c] * k + nb[y, x, c] * (one - sa)
+
+
+@njit(cache=True, nogil=True)
 def _hair_over(buf, oy, ox, hb, bl):
     """前髪(hb)の落ち影(ぼかした形を右下に 6,14 ずらす)を buf に落としてから前髪を重ねる"""
     f = np.float32
@@ -467,10 +500,88 @@ def _ap(M, x, y):
 
 
 @njit(cache=True, nogil=True, inline="always")
+def _fpz(x, y, wp):
+    """顔の奥行き(render.py の fp_z と同じ式): 球に、あごの角で小さくなる係数を掛ける。
+    wp = cx, cy, rx, ry, ax, ay, 2, c, y0, y1, w。返り値: z と、z の x・y での傾き"""
+    dx = x - wp[0]
+    u = dx / wp[2]
+    v = (y - wp[1]) / wp[3]
+    r2 = 1 - u * u - v * v
+    if r2 <= 1e-4:
+        return 0.0, 0.0, 0.0
+    zs = np.sqrt(r2)
+    c = wp[7]
+    w = wp[10]
+    k = (y - wp[8]) / (wp[9] - wp[8])
+    if k < 0.0:
+        k = 0.0
+    if k > 1.0:
+        k = 1.0
+    sm = k * k * (3 - 2 * k)
+    dsm = 6 * k * (1 - k) / (wp[9] - wp[8])
+    den = dx * dx + w * w
+    tt = dx * dx / den
+    dtt = 2 * dx * w * w / (den * den)
+    m = 1 - c * sm * tt
+    zx = -u / (wp[2] * zs) * m - zs * c * sm * dtt
+    zy = -v / (wp[3] * zs) * m - zs * c * dsm * tt
+    return zs * m, zx, zy
+
+
+@njit(cache=True, nogil=True, inline="always")
 def _winv(x, y, wp):
     """warp_fwd の逆(固定点反復 4 回)。render.py の warp_inv と同じ式"""
     if abs(wp[4]) + abs(wp[5]) < 1e-4:
         return x, y
+    if wp.shape[0] > 9 and wp[6] > 1.5:
+        # 顔の奥行きの面: x + ax z(x, y) = X, y + ay z(x, y) = Y。球の逆(式で解ける)からはじめて、ニュートン法 5 回
+        ax = wp[4]
+        ay = wp[5]
+        a = ax / wp[2]
+        b = ay / wp[3]
+        up = (x - wp[0]) / wp[2]
+        vp = (y - wp[1]) / wp[3]
+        A = 1 + a * a + b * b
+        B = a * up + b * vp
+        D = B * B - A * (up * up + vp * vp - 1)
+        z = 0.0
+        if D >= 0:
+            z = (B + np.sqrt(D)) / A
+            if z < 0:
+                z = 0.0
+        sx = wp[0] + wp[2] * (up - a * z)
+        sy = wp[1] + wp[3] * (vp - b * z)
+        for _ in range(5):
+            z, zx, zy = _fpz(sx, sy, wp)
+            fx = sx + ax * z - x
+            fy = sy + ay * z - y
+            if abs(fx) + abs(fy) < 1e-6:     # あごの角から遠い所は球の逆がそのまま答え(1 回目で抜ける)
+                break
+            a11 = 1 + ax * zx
+            a12 = ax * zy
+            a21 = ay * zx
+            a22 = 1 + ay * zy
+            det = a11 * a22 - a12 * a21
+            if det < 0.2:
+                det = 0.2
+            sx = sx - (a22 * fx - a12 * fy) / det
+            sy = sy - (-a21 * fx + a11 * fy) / det
+        return sx, sy
+    if wp.shape[0] > 6 and wp[6] > 0.5:
+        a = wp[4] / wp[2]
+        b = wp[5] / wp[3]
+        up = (x - wp[0]) / wp[2]
+        vp = (y - wp[1]) / wp[3]
+        A = 1 + a * a + b * b
+        B = a * up + b * vp
+        C = up * up + vp * vp - 1
+        D = B * B - A * C
+        z = 0.0
+        if D >= 0:
+            z = (B + np.sqrt(D)) / A
+            if z < 0:
+                z = 0.0
+        return wp[0] + wp[2] * (up - a * z), wp[1] + wp[3] * (vp - b * z)
     sx = x
     sy = y
     for _ in range(4):
@@ -670,6 +781,23 @@ def _gm_neck(mx, my, x0, y0, step, Vi, Hi, wpf, Bi, wpb, ws, o0, o1):
             ax, ay = _ap(Bi, cx, cy)
             bx, by = _winv(ax, ay, wpb)
             w = 1 - _sstep(1060.0, 1190.0, by)
+            mx[j, i] = np.float32((w * hx + (1 - w) * bx) * ws - o0)
+            my[j, i] = np.float32((w * hy + (1 - w) * by) * ws - o1)
+
+
+@njit(cache=True, nogil=True)
+def _gm_neck2(mx, my, x0, y0, step, Vi, Hi, wpf, Bi, wpb, follow, ya, yb, ws, o0, o1):
+    """首(顔と別のパーツ): 下の端は体、上の端は頭の動きを follow だけ追う(render.py の neck_inv2 と同じ)"""
+    gh, gw = mx.shape
+    for j in range(gh):
+        gy = y0 + step * j
+        for i in range(gw):
+            cx, cy = _ap(Vi, x0 + step * i, gy)
+            ax, ay = _ap(Hi, cx, cy)
+            hx, hy = _winv(ax, ay, wpf)
+            ax, ay = _ap(Bi, cx, cy)
+            bx, by = _winv(ax, ay, wpb)
+            w = follow * (1 - _sstep(ya, yb, by))
             mx[j, i] = np.float32((w * hx + (1 - w) * bx) * ws - o0)
             my[j, i] = np.float32((w * hy + (1 - w) * by) * ws - o1)
 

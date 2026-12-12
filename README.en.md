@@ -25,8 +25,9 @@ The scripts, sample scripts and voice are Japanese. Comments in the code are in 
 
 - **From a JSON script to a video**: voice (Style-Bert-VITS2) → motion (expressions, head, gaze, blinks, nods, per-line effects) → audio (BGM and sound effects) → render
 - **Always alive**: breathing, blinking, small gaze jumps, spring physics for hair, earrings and bust, lip sync from the voice volume, and a 3D-looking warp that follows the head direction
+- **Big head turns**: the sample PSD also has split parts (bangs, side hair, ears, neck and more), so the head can turn far without showing gaps. The far side hair moves behind the face, the far ear hides behind the head, and the neck and body follow the head
 - **Post-processing**: rim light, shadows, white outline, bloom, color grading, particles (turn off with `--plain`)
-- **Speed**: more than 7× faster than before the rebuild. On a 4-core CPU, a video of about 50 seconds renders in about 2 min 10 s to 3 min. Each 1-second segment is cached, so after moving one effect a re-render takes about 25 s
+- **Speed**: more than 7× faster than before the rebuild. On a 4-core CPU, a video of about 50 seconds renders in about 2 min 10 s to 3 min (about 1.3× that with the v4 PSD and its split parts). Each 1-second segment is cached, so after moving one effect a re-render takes about 25 s
 - **Samples**: the character assets and scripts/settings for 5 videos (2 talks, a self-introduction, two 8-second loops)
 - **Your own character**: scripts that draw the parts with image generation and build the PSD, and a [Skill](./.claude/skills/kawaii-shorts/SKILL.md) that walks Claude Code through the steps
 
@@ -104,6 +105,7 @@ Copy `examples/talk_hayai/script.json` and edit it.
 | Field | Meaning |
 |---|---|
 | `title` / `end_title` | Title shown at the start / text on the end card |
+| `turn` | Optional, next to `title`: how far the head and body turn (default 1.5; up to about 2 still looks clean) |
 | `text` | Subtitle. Aim for up to 15 characters per row; a comma (、) is a line-break point |
 | `yomi` | Reading. The voice is made from this (write it in hiragana to avoid misread kanji) |
 | `expr` | Expression type: `soft` / `talk` / `allure` (leans in) / `happy` / `curious` (tilts head) / `surprised` / `pout` / `shy` (looks away, blush lines) |
@@ -153,7 +155,7 @@ The voice changes a little on every synthesis, so keep the files in `voice/` onc
 For the self-introduction and the loops, `timeline.json` holds only the subtitle and effect times; their motion is built into `render.py` for each scene.
 
 ```bash
-P=assets/character/live2d_parts_v2.psd; E=assets/character/eye_parts; B=assets/character/body_knit.png
+P=assets/character/live2d_parts_v4.psd; E=assets/character/eye_parts; B=assets/character/body_knit.png
 
 # Self-introduction
 mkdir -p work/intro && cp examples/intro/timeline.json work/intro/
@@ -200,6 +202,8 @@ Rendered segments are cached in `WORK_DIR/segs/`; next time only the segments th
 | Again, with nothing changed | the same full time | 6 s |
 | After moving one effect | the same full time | 24 s (6 of 51 segments re-rendered) |
 
+"Now" in this table was measured with the v2 PSD, which has no split parts. The v4 PSD (split parts for big head turns) draws 15 more layers: on the same day and machine, the 53-second video took 131 s with v2 and 170 s with v4, about 1.3×.
+
 "Before the rebuild" is the version that drew the same look with numpy and OpenCV only (including the time to re-encode for distribution after drawing).
 
 Render time is roughly proportional to the number of frames and roughly inversely proportional to the number of cores. On the machine with about 1.5 usable cores, the 53-second video took 425 s to render, about 2.5–2.8 times the 151–172 s above, close to the ratio of cores (4 ÷ 1.5 ≈ 2.7). How it was made fast is in [docs/HOW_IT_WORKS.md](./docs/HOW_IT_WORKS.md) (Japanese).
@@ -213,6 +217,8 @@ To use your own character:
 1. Draw the parts and build a PSD (`scripts/parts/` and `assets/prompts/`; image generation needs a Gemini API key)
 2. Use the same layer names as the sample
 3. Adjust the character-specific numbers in `render.py`
+
+The split parts for big head turns (bangs, side hair, ears, neck and so on) are optional. `render.py` uses the new motion only when the PSD has all of them; otherwise it renders with the same motion as before.
 
 `make_talk.sh` takes other parts like `PSD=my.psd EYES= BODY= scripts/make_talk.sh ...` (an empty value means no such part).
 The steps and the list of numbers are in the [Skill](./.claude/skills/kawaii-shorts/SKILL.md) (Japanese).

@@ -12,7 +12,7 @@ VOICE_PY=${VOICE_PY:-$ROOT/.venv-voice/bin/python}
 MODELS=${MODELS:-$ROOT/models}
 FONTS=${FONTS:-$ROOT/fonts}
 CHAR=$ROOT/assets/character
-PSD=${PSD:-$CHAR/live2d_parts_v2.psd}
+PSD=${PSD:-$CHAR/live2d_parts_v4.psd}
 EYES=${EYES-$CHAR/eye_parts}
 BODY=${BODY-$CHAR/body_knit.png}
 if [ $# -lt 3 ]; then

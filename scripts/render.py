@@ -71,7 +71,6 @@ WARP_FACE = (876.0, 720.0, 430.0, 500.0, 1.0)     # 顔・目・眉・口・眼�
 WARP_FRONT = (876.0, 600.0, 560.0, 620.0, 1.15)   # 前髪(顔より手前なので少し多め)
 WARP_BACK = (876.0, 700.0, 620.0, 700.0, -0.3)    # 後ろ髪(逆向き)
 WARP_BODY = (876.0, 1800.0, 800.0, 900.0)         # 体(胸の中心ほど動く)
-AXB = 40.0                                         # 体の向き 1 あたり px
 BODY_LAG = 0.14                                    # 体が頭を追う遅れ(秒)
 
 # ------------------------------------------------------------------ layers
@@ -79,7 +78,7 @@ def load_layers():
     """PSD の各レイヤーを、不透明な範囲 + 余白 40px で切り出して WS 倍にしたもの。WORK_DIR にキャッシュする
     (PSD の中身のハッシュも保存し、PSD が変わったら作り直す)"""
     cache = WORK / "layers_cache.npz"
-    src = hashlib.sha256(Path(PSD_PATH).read_bytes()).hexdigest() + f":{WS}"
+    src = hashlib.sha256(Path(PSD_PATH).read_bytes()).hexdigest() + f":{WS}:mask"
     if cache.exists():
         z = np.load(cache, allow_pickle=True)
         if "src" in z.files and str(z["src"]) == src:
@@ -92,6 +91,13 @@ def load_layers():
         canvas = Image.new("RGBA", psd.size, (0, 0, 0, 0))
         canvas.paste(l.topil().convert("RGBA"), (l.left, l.top))
         a = np.array(canvas)
+        mi = l.mask.topil() if l.has_mask() and not l.mask.disabled else None
+        if mi is not None:
+            # レイヤーマスク(白いところだけ見せる)を不透明度に掛ける。マスクの外はマスクの背景の色
+            m = Image.new("L", psd.size, int(l.mask.background_color))
+            m.paste(mi.convert("L"), (l.mask.left, l.mask.top))
+            a[:, :, 3] = (a[:, :, 3].astype(np.uint16) * np.asarray(m, np.uint16) // 255).astype(np.uint8)
+            canvas = Image.fromarray(a, "RGBA")
         ys, xs = np.nonzero(a[:, :, 3] > 0)
         bb = np.array([xs.min(), ys.min(), xs.max() + 1, ys.max() + 1])  # キャンバス座標
         m = 40
@@ -129,6 +135,48 @@ def make_layer(canvas):
     return {"img": f, "off": np.array([x0 * WS, y0 * WS]), "bbox": bb}
 
 
+# --- 顔の向きを大きく変えるための、分けたパーツ(v4 PSD)。全部そろっていれば、新しい動かし方を使う
+#   そろっていない PSD(v2 など)は、前と同じ動かし方のまま
+NEWP = all(k in L for k in ("hair_bangs", "hair_side_R", "hair_side_L", "ear_R", "ear_L", "nose", "earrings_ring", "earrings_drop",
+                            "glasses_front", "glasses_temple_R", "glasses_temple_L"))
+if NEWP:
+    L["hair_front"] = L["hair_bangs"]
+_cn = lambda n: ((L[n]["bbox"][0] + L[n]["bbox"][2]) / 2.0, (L[n]["bbox"][1] + L[n]["bbox"][3]) / 2.0)
+NOSE_C = _cn("nose") if NEWP else None
+# 眼鏡のつる: ちょうつがい側の x と、先(耳側)の x
+TEMPLES = {"R": (float(L["glasses_temple_R"]["bbox"][2]), float(L["glasses_temple_R"]["bbox"][0])),
+           "L": (float(L["glasses_temple_L"]["bbox"][0]), float(L["glasses_temple_L"]["bbox"][2]))} if NEWP else None
+SPHERE = NEWP                       # 顔を放物線ではなく球の面で動かす(パーツの奥行きも球に合わせて小さく)
+WARP_SIDE = (876.0, 720.0, 520.0, 560.0, 0.55)   # 横髪
+WARP_EAR = (876.0, 720.0, 430.0, 500.0, 0.25)    # 耳・耳飾り
+SIDE_D = 0.0                        # 横髪の奥行き(顔のふちとほぼ同じ)
+NOSE_D = 0.45                       # 鼻の奥行き(目より少し手前)
+NECKP = NEWP and "neck" in L and "neck_shadow" in L        # 顔と首が別のパーツ
+NECK_FOLLOW = 0.3                   # 首の上の端が頭の動きを追う割合
+# 顔の奥行き: 球(WARP_FACE)のまま、あごの角のあたりだけ奥行きを減らす(なめらかな式 1 つ)。
+#   目・頬・鼻・口・あご先は球と同じ動き。あごの角は首に近いので、動きが小さい(首の上で顔がすべって見えない)
+#   FP_JAW = 減らす割合, 減らしはじめる y, 減らしきる y, 横の幅(顔の真ん中からこの距離で半分)
+FACEPROF = NECKP
+FP_JAW = (0.55, 870.0, 1010.0, 100.0)
+# 描画順の入れ替え: 横を向いたら、奥側の横髪を顔の後ろへ回す(|angX| が SWAP[0] から SWAP[1] のあいだで少しずつ)
+#   顔の上にかぶった髪のふちが、輪郭のほうへ引いていく(SWAP_D は、髪が顔にかぶっている深さの上限。画面の画素)
+SWAP = (0.3, 0.6) if NEWP else None
+SWAP_D = 120.0
+# 頭のてっぺん: 前髪・横髪・後ろ髪の上のほうを、同じ 1 つの球(頭蓋)で動かす。てっぺんは回転の軸なので動かない
+#   (別々に動かすと、前髪と後ろ髪がずれて、下に隠れていた絵が出てくる)
+HSKULL = (876.0, 650.0, 560.0, 523.0, 1.1) if NEWP else None
+HB_PAR = 0.4                        # 前髪の毛先の手前ぶん(てっぺんでは 0、額から下で効く)
+HB_MIX = (820.0, 1060.0)            # 後ろ髪: この y から下は首の後ろの動き(逆向き)へ
+HS_MIX = (750.0, 1000.0)            # 横髪: この y から下は、毛先の揺れを含む横髪の動きへ
+NSH_MIX = (1040.0, 1180.0)          # あごの下の影: 上は頭、下は首と一緒に動かす
+# 体の向き: 胴体を 1 つの球(中心 x, 中心 y, 半径 x, 半径 y)に見立てて回す。胸の中心ほど動き、ふちは動かない
+BODY_TURN = (876.0, 1800.0, 900.0, 800.0) if NEWP else None
+AXB = 70.0 if BODY_TURN else 40.0                # 体の向き 1 あたり px(胸の中心)
+BODY_FOLLOW = 0.6 if BODY_TURN else 0.45         # 体が頭の向きを追う割合
+EAR_HIDE = (0.4, 0.6)               # 奥側の耳: |angX| がこのあいだで消えていく(頭の後ろへ回る。ふだんの話す角度では消さない)
+# 顔の向きの大きさ(タイムラインの "turn")。新しいパーツでは 1.5 倍
+TURN = float(TL.get("turn", 1.5 if NEWP else 1.0))
+
 EYE_GEO = {}
 if EYES is not None:
     for part in ("sclera", "iris", "highlight", "upper", "lower", "closed"):
@@ -141,11 +189,12 @@ if EYES is not None:
         EYE_GEO[side] = dict(cx=(sb[0] + sb[2]) / 2, pivot=(cb[1] + cb[3]) / 2, ucy=(ub[1] + ub[3]) / 2,
                              rx=0.17 * (sb[2] - sb[0]), ry=0.16 * (sb[3] - sb[1]))
 
+
 L["body"] = L["body_hoodie"]
 BUST = None
 if BODY is not None:
     L["body"] = make_layer(Image.open(BODY).convert("RGBA"))
-    fb = L["face_base"]
+    fb = L["neck"] if NECKP else L["face_base"]
     _y = (np.arange(fb["img"].shape[0]) + fb["off"][1]) / WS
     fb["img"] = fb["img"] * np.clip((1250 - _y) / 70, 0, 1)[:, None, None].astype(np.float32)
     # 胸の位置(キャンバス座標): 中心と楕円の半径
@@ -213,8 +262,8 @@ def apply(M, x, y):
 # 重い部分は numba(scripts/render_kernels.py)。コンパイル結果は scripts/__pycache__ に残る
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from render_kernels import (_add_up2, _bg_init, _bloom_dh, _char_alpha, _char_bbox, _ear_over, _finish,  # noqa: E402
-                             _gm_body, _gm_hair, _gm_head, _gm_neck, _grade, _hair_over, _lens_over, _over_into,
-                             _post_char, _remap_over)
+                             _gm_body, _gm_hair, _gm_head, _gm_neck, _gm_neck2, _grade, _hair_over, _lens_over,
+                             _over_into, _over_mask, _post_char, _remap_over, _shade_atop)
 
 _NO_SH = np.zeros((1, 1), np.float32)
 _NO_C3 = np.zeros((1, 1, 3), np.float32)
@@ -337,17 +386,80 @@ def smoothstep(e0, e1, x):
 
 
 def warp_fwd(x, y, wp):
-    cx, cy, rx, ry, ax, ay = wp
+    cx, cy, rx, ry, ax, ay = wp[:6]
+    if len(wp) > 9 and wp[6] > 1.5:
+        z = fp_z(x, y, wp)[0]
+        return x + ax * z, y + ay * z
     u, v = (x - cx) / rx, (y - cy) / ry
+    if len(wp) > 6 and wp[6] > 0.5:
+        z = np.sqrt(np.clip(1 - u * u - v * v, 0, None))
+        return x + ax * z, y + ay * z
     f = np.clip(1 - u * u - v * v, 0, None) ** 2
     return x + ax * f, y + ay * f
 
 
+def fp_z(x, y, wp):
+    """顔の奥行き: 球 zs = sqrt(1 - u^2 - v^2) に、あごの角で小さくなる係数 m = 1 - c s(y) t(dx) を掛ける。
+    s = smoothstep(y0, y1, y)、t = dx^2 / (dx^2 + w^2)。顔の真ん中の縦の線(dx = 0)では球のまま。
+    wp = cx, cy, rx, ry, ax, ay, 2, c, y0, y1, w。返り値: z, dz/dx, dz/dy"""
+    cx, cy, rx, ry = wp[0], wp[1], wp[2], wp[3]
+    c, y0, y1, w = wp[7], wp[8], wp[9], wp[10]
+    x, y = np.asarray(x, np.float64), np.asarray(y, np.float64)
+    dx = x - cx
+    u, v = dx / rx, (y - cy) / ry
+    r2 = 1 - u * u - v * v
+    pos = r2 > 1e-4
+    zs = np.sqrt(np.where(pos, r2, 1.0))
+    k = np.clip((y - y0) / (y1 - y0), 0, 1)
+    sm = k * k * (3 - 2 * k)
+    dsm = 6 * k * (1 - k) / (y1 - y0)
+    den = dx * dx + w * w
+    tt = dx * dx / den
+    dtt = 2 * dx * w * w / (den * den)
+    m = 1 - c * sm * tt
+    z = np.where(pos, zs * m, 0.0)
+    zx = np.where(pos, -u / (rx * zs) * m - zs * c * sm * dtt, 0.0)
+    zy = np.where(pos, -v / (ry * zs) * m - zs * c * dsm * tt, 0.0)
+    return z, zx, zy
+
+
+def fp_inv(x, y, wp):
+    """顔の奥行きの面の逆。球の逆(式で解ける)からはじめて、ニュートン法 5 回。kernels の _winv と同じ"""
+    ax, ay = wp[4], wp[5]
+    x, y = np.asarray(x, np.float64), np.asarray(y, np.float64)
+    sx, sy = sphere_inv(x, y, wp)
+    for _ in range(5):
+        z, zx, zy = fp_z(sx, sy, wp)
+        fx, fy = sx + ax * z - x, sy + ay * z - y
+        a11, a12, a21, a22 = 1 + ax * zx, ax * zy, ay * zx, 1 + ay * zy
+        det = np.maximum(a11 * a22 - a12 * a21, 0.2)
+        sx, sy = sx - (a22 * fx - a12 * fy) / det, sy - (-a21 * fx + a11 * fy) / det
+    return sx, sy
+
+
+def sphere_inv(x, y, wp):
+    """球の面: (u', v') = (u, v) + (a, b) z, z = sqrt(1 - u^2 - v^2) を z の 2 次式で解く(手前の解)。面の外はそのまま"""
+    cx, cy, rx, ry, ax, ay = wp[:6]
+    a, b = ax / rx, ay / ry
+    up, vp = (x - cx) / rx, (y - cy) / ry
+    A = 1 + a * a + b * b
+    B = a * up + b * vp
+    C = up * up + vp * vp - 1
+    D = B * B - A * C
+    z = np.where(D >= 0, (B + np.sqrt(np.clip(D, 0, None))) / A, 0.0)
+    z = np.clip(z, 0, None)
+    return cx + rx * (up - a * z), cy + ry * (vp - b * z)
+
+
 def warp_inv(x, y, wp):
     """warp_fwd の逆(固定点反復)。ずれの勾配が 0.12 程度なので 4 回で十分"""
-    cx, cy, rx, ry, ax, ay = wp
+    cx, cy, rx, ry, ax, ay = wp[:6]
     if abs(ax) + abs(ay) < 1e-4:
         return x, y
+    if len(wp) > 9 and wp[6] > 1.5:
+        return fp_inv(x, y, wp)
+    if len(wp) > 6 and wp[6] > 0.5:
+        return sphere_inv(x, y, wp)
     sx, sy = x, y
     for _ in range(4):
         u, v = (sx - cx) / rx, (sy - cy) / ry
@@ -850,6 +962,8 @@ def saccade(t):
 
 
 def body_wp(p):
+    if BODY_TURN is not None:
+        return (*BODY_TURN, AXB * p["bodyAng"], 0.0, 1.0)
     return (*WARP_BODY, AXB * p["bodyAng"], 0.0)
 
 
@@ -943,8 +1057,12 @@ def base_params(t, fi):
     p["angX"] += 0.2 * p["bodyTwist"]
     # 体は頭の向きを少し遅れて追う
     tl = (t - BODY_LAG) % DUR if LOOP else max(0.0, t - BODY_LAG)
-    p["bodyAng"] = (0.45 * (kf(tl, K["angX"]) + 0.05 * math.sin(2 * math.pi * tl / IDLE["x"]) + life(tl, 1))
+    p["bodyAng"] = (BODY_FOLLOW * (kf(tl, K["angX"]) + 0.05 * math.sin(2 * math.pi * tl / IDLE["x"]) + life(tl, 1))
                     + 0.35 * p["bodyTwist"])
+    # 顔と体の向きの大きさ(タイムラインの "turn")
+    p["angX"] *= TURN
+    p["angY"] *= TURN
+    p["bodyAng"] *= TURN
     # カメラの漂い(画面px)とズームの呼吸
     p["camX"] = 5.0 * math.sin(2 * math.pi * t / LIFE_P + 0.6) + 2.0 * math.sin(2 * math.pi * 3 * t / LIFE_P + 1.9)
     p["camY"] = 3.5 * math.sin(2 * math.pi * 2 * t / LIFE_P + 2.4)
@@ -1074,6 +1192,12 @@ def view_matrix(p):
             @ Sc(S0 * z) @ T(-FOCUS[0], -FOCUS[1]))
 
 
+
+
+def _D(old, new):
+    return new if SPHERE else old
+
+
 def par(p, depth):
     return T(p["angX"] * depth * PX, p["angY"] * depth * PY)
 
@@ -1090,9 +1214,12 @@ def render_char(p, phys):
     axh, ayh = AXF * p["angX"], AYF * p["angY"]
 
     def wp_of(c_):
-        return (c_[0], c_[1], c_[2], c_[3], c_[4] * axh, c_[4] * ayh)
+        return (c_[0], c_[1], c_[2], c_[3], c_[4] * axh, c_[4] * ayh) + ((1.0,) if SPHERE else ())
 
     WF, WFR, WBK = wp_of(WARP_FACE), wp_of(WARP_FRONT), wp_of(WARP_BACK)
+    if FACEPROF:
+        WF = WARP_FACE[:4] + (WARP_FACE[4] * axh, WARP_FACE[4] * ayh, 2.0) + FP_JAW
+    WSD, WER = wp_of(WARP_SIDE), wp_of(WARP_EAR)
     WBD = body_wp(p)
     Hi = np.linalg.inv(Hm)
 
@@ -1143,11 +1270,72 @@ def render_char(p, phys):
             bxa, sta, float(sg), float(root), float(tip), float(k), ph, float(sway_y), uni, float(dlt), C)
         return f
 
+    def ramp_inv(base, depth, ya, yb):
+        """base(奥行き 0 で計算した逆写像)に、y で ya→yb と増える平行移動(奥行き depth ぶん)を足す"""
+        d = par(p, depth)
+        dx, dy = float(d[0, 2]), float(d[1, 2])
+
+        def f(cx, cy):
+            sx, sy = base(cx, cy)
+            r = smoothstep(ya, yb, sy)
+            return sx - dx * r, sy - dy * r
+        if hasattr(base, "nb"):
+            def nb(mx, my, shg, use_sh, x0, y0, Vi, o):
+                base.nb(mx, my, shg, use_sh, x0, y0, Vi, o)
+                r = smoothstep(ya, yb, (my + o[1]) / WS)
+                mx -= (dx * WS * r).astype(np.float32)
+                my -= (dy * WS * r).astype(np.float32)
+            f.nb = nb
+        return f
+
+    def mix_inv(a_, b_, ya, yb):
+        """y が ya より上は a_、yb より下は b_ の逆写像。そのあいだはなめらかにつなぐ"""
+        def f(cx, cy):
+            ax_, ay_ = a_(cx, cy)
+            bx_, by_ = b_(cx, cy)
+            w = smoothstep(ya, yb, ay_)
+            return ax_ * (1 - w) + bx_ * w, ay_ * (1 - w) + by_ * w
+        if hasattr(a_, "nb") and hasattr(b_, "nb"):
+            def nb(mx, my, shg, use_sh, x0, y0, Vi, o):
+                a_.nb(mx, my, shg, use_sh, x0, y0, Vi, o)
+                mx2, my2 = np.empty_like(mx), np.empty_like(my)
+                b_.nb(mx2, my2, shg, use_sh, x0, y0, Vi, o)
+                w = smoothstep(ya, yb, (my + o[1]) / WS).astype(np.float32)
+                mx[...] = mx * (1 - w) + mx2 * w
+                my[...] = my * (1 - w) + my2 * w
+            f.nb = nb
+        return f
+
+    side_old = hair_inv(SIDE_D, 330, 1130, 0.6, WSD, HAIR_BANDS[1], hb_phys[14:28]) if NEWP else None
+    if HSKULL is not None:
+        # 前髪・横髪・後ろ髪の上のほうは、同じ頭蓋の球で動かす(ずれないので、下に隠れた絵が出てこない)
+        WSK = wp_of(HSKULL)
+
+        def skull_hair(root, tip, k, bands, st):
+            return ramp_inv(hair_inv(0.0, root, tip, k, WSK, bands, st), HB_PAR, 250, 650)
+        front_inv = skull_hair(330, 1130, 0.6, HAIR_BANDS[1], hb_phys[14:28])
+        back_inv = mix_inv(skull_hair(380, 1130, 1.0, HAIR_BANDS[0], hb_phys[:14]),
+                           hair_inv(0.0, 380, 1130, 1.0, WBK, HAIR_BANDS[0], hb_phys[:14]), *HB_MIX)
+        side_inv = mix_inv(skull_hair(330, 1130, 0.6, HAIR_BANDS[1], hb_phys[14:28]), side_old, *HS_MIX) if NEWP else None
+    else:
+        front_inv = hair_inv(1.0, 330, 1130, 0.6, WFR, HAIR_BANDS[1], hb_phys[14:28])
+        back_inv = hair_inv(-0.8, 380, 1130, 1.0, WBK, HAIR_BANDS[0], hb_phys[:14])
+        side_inv = side_old
     lay = L["hair_back"]
-    draw_remap(buf, lay, V, hair_inv(-0.8, 380, 1130, 1.0, WBK, HAIR_BANDS[0], hb_phys[:14]),
-               layer_roi(lay, V @ Hm @ par(p, -0.8), 70))
+    draw_remap(buf, lay, V, back_inv, layer_roi(lay, V @ Hm @ par(p, -0.8), 70))
     # --- body
-    if BUST is None:
+    if BUST is None and BODY_TURN is not None:
+        # 体のパーツなし(PSD のパーカー): 胴体の球だけで向きを変える(胸の揺れはなし)
+        Bi0_ = np.linalg.inv(B)
+
+        def body_inv0(cx, cy):
+            return warp_inv(*apply(Bi0_, cx, cy), WBD)
+        wbd0_ = np.array(WBD, np.float64)
+        body_inv0.nb = lambda mx, my, shg, use_sh, x0, y0, Vi, o: _gm_head(
+            mx, my, x0, y0, float(GRID), Vi, Bi0_, wbd0_, 0.0, 0.0, float(WS), float(o[0]), float(o[1]))
+        lay = L["body"]
+        draw_remap(buf, lay, V, body_inv0, layer_roi(lay, V @ B, 60))
+    elif BUST is None:
         rigid("body", B)
     else:
         Bi_ = np.linalg.inv(B)
@@ -1225,27 +1413,111 @@ def render_char(p, phys):
     neck_inv.nb = lambda mx, my, shg, use_sh, x0, y0, Vi, o: _gm_neck(
         mx, my, x0, y0, float(GRID), Vi, Hi, _wf, Bi, _wbd, float(WS), float(o[0]), float(o[1]))
 
-    lay = L["face_base"]
-    draw_remap(buf, lay, V, neck_inv, layer_roi(lay, V @ Hm, 50))
+    # 奥側の耳: 頭の後ろへ回るので、横を向くほど消す
+    ear_far = "L" if p["angX"] > 0 else "R"
+    ear_fade = 1.0 - float(smoothstep(EAR_HIDE[0], EAR_HIDE[1], abs(p["angX"]))) if EAR_HIDE else 1.0
+    if NEWP:
+        for side in ("R", "L"):
+            lay = L[f"ear_{side}"]
+            draw_remap(buf, lay, V, head_inv(-0.2, WER), layer_roi(lay, V @ Hm @ par(p, -0.2), 50),
+                       alpha=ear_fade if side == ear_far else 1.0)
+        lay = L["earrings_ring"]            # 耳についたピアスは耳と一緒に(髪や顔が耳を隠したら一緒に隠れる)
+        draw_remap(buf, lay, V, head_inv(-0.2, WER), layer_roi(lay, V @ Hm @ par(p, -0.2), 50),
+                   alpha=ear_fade if ear_far == "L" else 1.0)
+    # 奥側の横髪(顔の後ろに回すぶん)。顔より先に描くので、顔のふちが髪の手前に出る
+    far_side, far_w = None, 0.0
+    if NEWP and SWAP is not None:
+        far_side = "L" if p["angX"] > 0 else "R"
+        far_w = float(smoothstep(SWAP[0], SWAP[1], abs(p["angX"])))
+        if far_w > 0.001:
+            lay = L[f"hair_side_{far_side}"]
+            draw_remap(buf, lay, V, side_inv, layer_roi(lay, V @ Hm @ par(p, SIDE_D), 70))
+    if NECKP:
+        # 首: 下の端は体、上の端は頭の動きを NECK_FOLLOW だけ追う(あごは首の上をすべる)
+        def neck_inv2(cx, cy):
+            hx_, hy_ = warp_inv(*apply(Hi, cx, cy), WF)
+            bx_, by_ = warp_inv(*apply(Bi, cx, cy), WBD)
+            w = NECK_FOLLOW * (1 - smoothstep(1000, 1200, by_))
+            return w * hx_ + (1 - w) * bx_, w * hy_ + (1 - w) * by_
+        _wfa, _wba, _nk = np.array(WF, np.float64), np.array(WBD, np.float64), {}
+
+        def _neck_nb(mx, my, shg, use_sh, x0, y0, Vi, o):
+            # 首・首のふちの線・影の形・影は同じ範囲に描くので、元の座標は 1 回だけ計算して使い回す
+            key = (mx.shape, x0, y0, Vi.tobytes())
+            if key not in _nk:
+                ax_, ay_ = np.empty(mx.shape, np.float64), np.empty(mx.shape, np.float64)
+                _gm_neck2(ax_, ay_, x0, y0, float(GRID), Vi, Hi, _wfa, Bi, _wba, float(NECK_FOLLOW), 1000.0, 1200.0,
+                          float(WS), 0.0, 0.0)
+                _nk[key] = (ax_, ay_)
+            ax_, ay_ = _nk[key]
+            mx[...] = (ax_ - o[0]).astype(np.float32)
+            my[...] = (ay_ - o[1]).astype(np.float32)
+        neck_inv2.nb = _neck_nb
+        lay = L["neck"]
+        r1, r2 = layer_roi(lay, V @ Hm, 60), layer_roi(lay, V @ B, 60)
+        nx0, ny0 = max(0, min(r1[0], r2[0])), max(0, min(r1[1], r2[1]))
+        nx1, ny1 = min(W, max(r1[2], r2[2])), min(H, max(r1[3], r2[3]))
+        if nx1 > nx0 and ny1 > ny0:
+            nb_ = np.zeros((ny1 - ny0, nx1 - nx0, 4), np.float32)
+            draw_remap(nb_, lay, V, neck_inv2, (nx0, ny0, nx1, ny1), org=(nx0, ny0))
+            # あごの下の影: 頭と一緒に動かして、首の形で切り抜く
+            #   影は首の肌の上にだけ乗せる(source-atop: 下の不透明度は変えない)。肩へつながる所は neck_clip の外
+            sb_ = np.zeros_like(nb_)
+            #   影の下の端は首と一緒に動かす(その下の首の肌に描かれた影とつながる)
+            sh_inv = mix_inv(head_inv(0.0, WF), neck_inv2, *NSH_MIX) if NSH_MIX else head_inv(0.0, WF)
+            draw_remap(sb_, L["neck_shadow"], V, sh_inv, (nx0, ny0, nx1, ny1), org=(nx0, ny0))
+            m_ = np.ones_like(nb_[:, :, 3:4])
+            if "neck_clip" in L:
+                cb_ = np.zeros_like(nb_)
+                draw_remap(cb_, L["neck_clip"], V, neck_inv2, (nx0, ny0, nx1, ny1), org=(nx0, ny0))
+                m_ = cb_[:, :, 3:4]
+            _shade_atop(nb_, sb_, np.ascontiguousarray(m_))
+            if "neck_line" in L:                   # 首のふちの線は影より上(影が動いても線は消えない)
+                draw_remap(nb_, L["neck_line"], V, neck_inv2, (nx0, ny0, nx1, ny1), org=(nx0, ny0))
+            _over_into(buf, ny0, nx0, nb_, np.float32(1.0))
+        lay = L["face_base"]
+        fx0, fy0, fx1, fy1 = layer_roi(lay, V @ Hm, 50)
+        fx0, fy0, fx1, fy1 = max(0, fx0), max(0, fy0), min(W, fx1), min(H, fy1)
+        fbuf = np.zeros((max(1, fy1 - fy0), max(1, fx1 - fx0), 4), np.float32)
+        draw_remap(fbuf, lay, V, head_inv(0.0, WF), (fx0, fy0, fx1, fy1), org=(fx0, fy0))
+        _over_into(buf, fy0, fx0, fbuf, np.float32(1.0))
+        face_clip = (fx0, fy0, fx1, fy1, np.ascontiguousarray(fbuf[:, :, 3:4]))   # 頬の赤みを顔の形で切り抜く
+    else:
+        lay = L["face_base"]
+        draw_remap(buf, lay, V, neck_inv, layer_roi(lay, V @ Hm, 50))
+        face_clip = None
+
+    def on_face(draw):
+        """draw(dst, org) で描いたものを、顔の土台の形で切り抜いて重ねる(クリッピングマスク)"""
+        if face_clip is None:
+            draw(buf, (0, 0))
+            return
+        cx0, cy0, cx1, cy1, cm = face_clip
+        tmp = np.zeros((cy1 - cy0, cx1 - cx0, 4), np.float32)
+        draw(tmp, (cx0, cy0))
+        _over_mask(buf, cy0, cx0, tmp, cm)
     # --- blush
     b = p["blush"]
-    Fb = Hm @ par(p, 0.5)
+    Fb = Hm @ par(p, _D(0.5, 0.15))
     lay = L["blush"]
-    binv = head_inv(0.5, WF)
+    binv = head_inv(_D(0.5, 0.15), WF)
     broi = layer_roi(lay, V @ Fb, 50)
-    draw_remap(buf, lay, V, binv, broi, alpha=min(b, 1.0))
-    if b > 1:
-        draw_remap(buf, lay, V, binv, broi, alpha=min(b - 1, 1.0))
-    if p["blushLines"] > 0.01:
-        bl = SPR["blush_lines"]
-        for c in CHEEKS:
-            M = V @ Hm @ wloc(WF, 0.5, c[0], c[1]) @ T(c[0] + (-12 if c[0] < 876 else 12), c[1] + 42) @ Sc(1 / WS) @ T(-bl.shape[1] / 2, -bl.shape[0] / 2)
-            draw_affine(buf, bl, M, p["blushLines"])
+
+    def _blush(dst, org):
+        draw_remap(dst, lay, V, binv, broi, alpha=min(b, 1.0), org=org)
+        if b > 1:
+            draw_remap(dst, lay, V, binv, broi, alpha=min(b - 1, 1.0), org=org)
+        if p["blushLines"] > 0.01:
+            bl = SPR["blush_lines"]
+            for c in CHEEKS:
+                M = V @ Hm @ wloc(WF, _D(0.5, 0.15), c[0], c[1]) @ T(c[0] + (-12 if c[0] < 876 else 12), c[1] + 42) @ Sc(1 / WS) @ T(-bl.shape[1] / 2, -bl.shape[0] / 2)
+                draw_affine(dst, bl, T(-org[0], -org[1]) @ M, p["blushLines"])
+    on_face(_blush)
     # --- eyes
     happy = p["happy"]
     e = (p["eyeOpen"] * p["blink"] * (1 - 0.6 * p["squint"])
          * (1 - 0.75 * float(smoothstep(0.0, 0.7, happy))))          # 笑い目はまず細めてから
-    Fe = Hm @ par(p, 0.6)
+    Fe = Hm @ par(p, _D(0.6, 0.15))
     if EYES is None:
         open_a = float(smoothstep(0.12, 0.4, e)) * (1 - happy)
         for side in ("R", "L"):
@@ -1257,7 +1529,7 @@ def render_char(p, phys):
         a_eye = 1 - float(smoothstep(0.45, 0.85, happy))
         e0 = e
         for side in ("R", "L"):
-            Fe = Hm @ wloc(WF, 0.6, EYE_GEO[side]["cx"], EYE_GEO[side]["pivot"])
+            Fe = Hm @ wloc(WF, _D(0.6, 0.15), EYE_GEO[side]["cx"], EYE_GEO[side]["pivot"])
             e = e0 * (1 - p["wink" + side]) * (1 - 0.22 * p["wink" + ("L" if side == "R" else "R")])
             lid = float(smoothstep(0.06, 0.28, e))
             g = EYE_GEO[side]
@@ -1290,12 +1562,12 @@ def render_char(p, phys):
             rigid(f"eyes_closed_{side}", Fe, 1 - a_eye)                                  # にっこり閉じ目
     # --- brows
     tr = p["trouble"]
-    Fbr = {s_: Hm @ wloc(WF, 0.7, *BROW_C[s_]) @ T(0, p["browY"] + 4 * happy - 5 * p["squint"]) for s_ in ("R", "L")}
+    Fbr = {s_: Hm @ wloc(WF, _D(0.7, 0.25), *BROW_C[s_]) @ T(0, p["browY"] + 4 * happy - 5 * p["squint"]) for s_ in ("R", "L")}
     for side in ("R", "L"):
         rigid(f"brows_neutral_{side}", Fbr[side], 1 - tr)
         rigid(f"brows_troubled_{side}", Fbr[side], tr)
     # --- mouth
-    Fm = Hm @ wloc(WF, 0.5, *MOUTH_C)
+    Fm = Hm @ wloc(WF, _D(0.5, 0.15), *MOUTH_C)
     li = line_at(t)
     o = float(MOUTH[min(p["fi"], NF - 1)])
     if li is not None and o > 0.1:
@@ -1317,23 +1589,74 @@ def render_char(p, phys):
         bb = L["mouth_open_smile"]["bbox"]
         sc = Sc(0.9 + 0.1 * amt, 0.5 + 0.5 * amt)
         rigid("mouth_open_smile", Fm @ about(sc, (bb[0] + bb[2]) / 2, bb[1] + 4))
+    def draw_hair(lay, inv, depth, alpha=1.0, wipe=None):
+        if RICH:
+            _r = layer_roi(lay, V @ Hm @ par(p, depth), 70)
+            hx0, hy0, hx1, hy1 = max(0, _r[0] - 44), max(0, _r[1] - 44), min(W, _r[2] + 44), min(H, _r[3] + 44)
+            if hx1 <= hx0 or hy1 <= hy0:
+                return
+            hb_ = np.zeros((hy1 - hy0, hx1 - hx0, 4), np.float32)
+            draw_remap(hb_, lay, V, inv, _r, org=(hx0, hy0))
+            if wipe is not None:
+                hb_ *= wipe(hx0, hy0, hx1, hy1)[:, :, None]
+            elif alpha < 1.0:
+                hb_ *= alpha
+            ha_ = np.ascontiguousarray(hb_[:, :, 3])
+            _hair_over(buf, hy0, hx0, hb_, cv2.GaussianBlur(ha_, (0, 0), 6.0))
+        else:
+            draw_remap(buf, lay, V, inv, layer_roi(lay, V @ Hm @ par(p, depth), 70), alpha=alpha)
+
+    if NEWP:
+        # 鼻(目より少し手前)
+        rigid("nose", Hm @ wloc(WF, NOSE_D, *NOSE_C))
+        # 眼鏡のつる: ちょうつがいは眼鏡と同じ奥行き、先は耳と同じ奥行き。そのあいだはなめらかに
+        gd, td = _D(1.3, 0.6), -0.2
+        for side in ("R", "L"):
+            hx, tx = TEMPLES[side]
+
+            def tinv(cx, cy, hx=hx, tx=tx):
+                wx, wy = warp_inv(*apply(Hi, cx, cy), WF)
+                dep = np.full_like(wx, gd)
+                for _ in range(3):
+                    sx_ = wx - p["angX"] * dep * PX
+                    dep = gd + (td - gd) * np.clip((sx_ - hx) / (tx - hx), 0, 1)
+                return wx - p["angX"] * dep * PX, wy - p["angY"] * dep * PY
+            lay = L[f"glasses_temple_{side}"]
+            draw_remap(buf, lay, V, tinv, layer_roi(lay, V @ Hm @ par(p, gd), 50))
+        # 横髪(顔のふちとほぼ同じ奥行き。前髪と同じ揺れ)
+        for side in ("R", "L"):
+            a_ = 1.0 - far_w if side == far_side else 1.0      # 奥側は顔の後ろへ回したぶんだけ薄く
+            wp_ = None
+            if side == far_side and RICH and 0.001 < far_w < 0.999:
+                # 顔の上にかぶった髪を、顔の奥(輪郭から遠い所)から消していく。髪のふちが輪郭のほうへ引いていく
+                def wp_(x0_, y0_, x1_, y1_):
+                    fa_ = np.zeros((y1_ - y0_, x1_ - x0_, 4), np.float32)
+                    draw_remap(fa_, L["face_base"], V, head_inv(0.0, WF) if NECKP else neck_inv, (x0_, y0_, x1_, y1_), org=(x0_, y0_))
+                    fa_ = np.ascontiguousarray(fa_[:, :, 3])
+                    d_ = cv2.distanceTransform((fa_ > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+                    th = (1.0 - far_w) * SWAP_D
+                    return 1.0 - fa_ * smoothstep(th - 1.5, th + 1.5, d_)
+                a_ = 1.0
+            if a_ > 0.001:
+                draw_hair(L[f"hair_side_{side}"], side_inv, SIDE_D, a_, wp_)
     # --- hair front
     lay = L["hair_front"]
     if RICH:
         _r = layer_roi(lay, V @ Hm @ par(p, 1.0), 70)
         hx0, hy0, hx1, hy1 = max(0, _r[0] - 44), max(0, _r[1] - 44), min(W, _r[2] + 44), min(H, _r[3] + 44)
         hb_ = np.zeros((hy1 - hy0, hx1 - hx0, 4), np.float32)
-        draw_remap(hb_, lay, V, hair_inv(1.0, 330, 1130, 0.6, WFR, HAIR_BANDS[1], hb_phys[14:28]), _r, org=(hx0, hy0))
+        draw_remap(hb_, lay, V, front_inv, _r, org=(hx0, hy0))
         ha_ = np.ascontiguousarray(hb_[:, :, 3])
         _hair_over(buf, hy0, hx0, hb_, cv2.GaussianBlur(ha_, (0, 0), 6.0))
     else:
-        draw_remap(buf, lay, V, hair_inv(1.0, 330, 1130, 0.6, WFR, HAIR_BANDS[1], hb_phys[14:28]),
+        draw_remap(buf, lay, V, front_inv,
                    layer_roi(lay, V @ Hm @ par(p, 1.0), 70))
     for side in ("R", "L"):
         rigid(f"brows_neutral_{side}", Fbr[side], (1 - tr) * 0.42)
         rigid(f"brows_troubled_{side}", Fbr[side], tr * 0.42)
     # --- earrings (下のぶら下がり部分だけ振り子)
-    ein = head_inv(-0.2, WF)
+    WEJ = WER if NEWP else WF
+    ein = head_inv(-0.2, WEJ)
     E = (1158.0, 878.0)
 
     def ear_inv(cx, cy):
@@ -1344,25 +1667,36 @@ def render_char(p, phys):
         dx, dy = sx - E[0], sy - E[1]
         return E[0] + ca * dx - sa * dy, E[1] + sa * dx + ca * dy
 
-    lay = L["earrings"]
+    lay = L["earrings_drop"] if NEWP else L["earrings"]
     x0, y0, x1, y1 = layer_roi(lay, V @ Hm, 60)
     x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1)
-    if x1 > x0 and y1 > y0:
+    ea_ = ear_fade if (NEWP and ear_far == "L") else 1.0      # ぶら下がりのイヤリングは画面の右の耳
+    if x1 > x0 and y1 > y0 and ea_ > 0.002:
         de = par(p, -0.2)
-        _ear_over(buf, x0, y0, x1 - x0, y1 - y0, np.linalg.inv(V), Hi, np.array(WF, np.float64), float(de[0, 2]),
-                  float(de[1, 2]), E[0], E[1], float(ear_phi), lay["img"], float(lay["off"][0]), float(lay["off"][1]),
-                  float(WS))
+        if ea_ >= 0.999:
+            _ear_over(buf, x0, y0, x1 - x0, y1 - y0, np.linalg.inv(V), Hi, np.array(WEJ, np.float64), float(de[0, 2]),
+                      float(de[1, 2]), E[0], E[1], float(ear_phi), lay["img"], float(lay["off"][0]), float(lay["off"][1]),
+                      float(WS))
+        else:
+            et_ = np.zeros((y1 - y0, x1 - x0, 4), np.float32)
+            _ear_over(et_, 0, 0, x1 - x0, y1 - y0, np.linalg.inv(V) @ T(x0, y0), Hi, np.array(WEJ, np.float64),
+                      float(de[0, 2]), float(de[1, 2]), E[0], E[1], float(ear_phi), lay["img"], float(lay["off"][0]),
+                      float(lay["off"][1]), float(WS))
+            et_ *= ea_
+            d3 = buf[y0:y1, x0:x1]
+            d3 *= 1 - et_[:, :, 3:4]
+            d3 += et_
     # --- glasses
-    lay = L["glasses"]
-    draw_remap(buf, lay, V, head_inv(1.3, WF), layer_roi(lay, V @ Hm @ par(p, 1.3), 50))
+    lay = L["glasses_front"] if NEWP else L["glasses"]
+    draw_remap(buf, lay, V, head_inv(_D(1.3, 0.6), WF), layer_roi(lay, V @ Hm @ par(p, _D(1.3, 0.6)), 50))
     if RICH and LENS_C:
-        x0, y0, x1, y1 = layer_roi(lay, V @ Hm @ par(p, 1.3), 30)
+        x0, y0, x1, y1 = layer_roi(lay, V @ Hm @ par(p, _D(1.3, 0.6)), 30)
         x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1)
         if x1 > x0 and y1 > y0:
             w_, h_ = x1 - x0, y1 - y0
             gx, gy = np.meshgrid(x0 + GRID * np.arange((w_ - 2) // GRID + 2, dtype=np.float64),
                                  y0 + GRID * np.arange((h_ - 2) // GRID + 2, dtype=np.float64))
-            sx, sy = head_inv(1.3, WF)(*apply(np.linalg.inv(V), gx, gy))
+            sx, sy = head_inv(_D(1.3, 0.6), WF)(*apply(np.linalg.inv(V), gx, gy))
             o = lay["off"]
             c0 = min(LENS_C, key=lambda c: c[0])
             c1 = max(LENS_C, key=lambda c: c[0])
@@ -1608,7 +1942,7 @@ def _files_sig():
     flags = [a for i, a in enumerate(sys.argv[5:], 5)
              if a not in ("--jobs", "--no-cache") and sys.argv[i - 1] != "--jobs"]   # --jobs と --no-cache は絵に関係しない
     h.update(json.dumps([flags, SCENE, FPS, DUR, W, H, SEG, STEP, TL.get("pill"), TL.get("end_title"),
-                         TL.get("credit")], ensure_ascii=False).encode())
+                         TL.get("credit"), TL.get("turn")], ensure_ascii=False).encode())
     return h.hexdigest()
 
 
@@ -1651,6 +1985,7 @@ def render_seg(job):
         raise RuntimeError(f"ffmpeg failed: segment {k}")
     tmp.replace(out)
     return k
+
 
 
 if __name__ == "__main__":

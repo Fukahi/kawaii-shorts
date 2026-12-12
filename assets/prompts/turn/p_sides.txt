@@ -1,0 +1,9 @@
+Reference image 1 is the finished character illustration. Reference image 2 is one layer cut out from it, shown on a flat pure green background.
+Use reference image 2 as the exact canvas: keep exactly the same framing, canvas size, position, scale, outline shapes, line weight, colors and shading. Do not move, resize, rotate or restyle anything.
+Anime illustration style with clean, crisp line art, matching reference image 1.
+Everything that is not the requested part must be a perfectly flat pure green background (#00FF00): no shadows, no gradients, no outlines, no texture on the background. Do not use any green in the part itself. Crisp edges, no blur, no glow.
+
+Task: reference image 2 is the FRONT HAIR layer: the bangs in the middle, plus one long side lock hanging down on each side of the face.
+Draw ONLY the TWO LONG SIDE LOCKS: the long strands that hang down on the left and right of the face, in front of the ears and cheeks, down to their tips, exactly as in reference image 2.
+Draw each side lock complete, including its upper part near the temple and the top of the head that the bangs were covering, so that each side lock is one continuous hair bundle from its root to its tips.
+Do NOT draw the bangs over the forehead, the top of the head, the back hair, the face, ears, glasses or anything else.
